@@ -6,8 +6,21 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
 
 import dotenv from "dotenv";
+import { getAuthCookieOptions } from "../utils/authCookieOptions.js";
 
 dotenv.config();
+
+const serializeAuthUser = (user) => {
+  if (!user) return user;
+
+  const userObject = typeof user.toObject === "function" ? user.toObject() : user;
+
+  return {
+    ...userObject,
+    id: userObject._id?.toString?.() || userObject._id,
+    userName: userObject.userName || userObject.username,
+  };
+};
 
 const generateAccessandAccessToken = async (userId) => {
   try {
@@ -60,7 +73,13 @@ const registorUser = asyncHandler(async (req, res) => {
 
     return res
       .status(200)
-      .json(new ApiResponse(200, createdUser, "user successfully registered"));
+      .json(
+        new ApiResponse(
+          200,
+          serializeAuthUser(createdUser),
+          "user successfully registered"
+        )
+      );
   } catch (error) {
     // Handle errors
     if (error instanceof ApiError) {
@@ -99,14 +118,7 @@ const loginUser = asyncHandler(async (req, res) => {
     "-password -refreshToken"
   );
  
-  const options = {
-    httpOnly: true,
-    secure: true,
-    sameSite:"none",
-    path:"/"
-  
-    
-  };
+  const options = getAuthCookieOptions();
   
   return res
     .status(200)
@@ -117,7 +129,7 @@ const loginUser = asyncHandler(async (req, res) => {
         200,
         
           
-          logedInUser
+          serializeAuthUser(logedInUser)
         ,
         "user logged in successfully"
       )
@@ -138,14 +150,7 @@ const logoutUser = asyncHandler(async (req, res) => {
       new: true,
     }
   );
-  const options = {
-    httpOnly: true,
-    secure: true,
-    sameSite:"none",
-    path:"/"
-
-    
-  };
+  const options = getAuthCookieOptions();
 
   return res
     .status(200)
@@ -183,13 +188,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
        return res.status(403).json(new ApiError(403,"Invalid refresh token or token expired"))
     }
 
-    const options = {
-      httpOnly: true,
-      secure: true,
-      sameSite:"none",
-      path:"/"
-    };
-    const { accessToken, newRefreshToken } = await generateAccessandAccessToken(
+    const options = getAuthCookieOptions();
+    const { accessToken, refreshToken: newRefreshToken } = await generateAccessandAccessToken(
       user._id
     );
     user.refreshToken= newRefreshToken;
@@ -274,7 +274,7 @@ const updateUserDetails = asyncHandler(async (req, res) => {
     // 4. Return user data
     return res.status(200).json({
       success: true,
-      logedInUser: user, 
+      logedInUser: serializeAuthUser(user), 
       message:"authentication is successsfull"
     });
   } catch (error) {
