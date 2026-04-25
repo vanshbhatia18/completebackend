@@ -1,6 +1,7 @@
-const Order = require("../../models/Order");
+import { Order } from "../../models/order.model.js";
+import { asyncHandler } from "../../utils/asyncHandler.js";
 
-const getAllOrdersOfAllUsers = async (req, res) => {
+const getAllOrdersOfAllUsers = asyncHandler(async (req, res) => {
   try {
     const orders = await Order.find({});
 
@@ -11,20 +12,20 @@ const getAllOrdersOfAllUsers = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: orders,
     });
   } catch (e) {
-    console.log(e);
-    res.status(500).json({
+    console.error(e);
+    return res.status(500).json({
       success: false,
       message: "Some error occured!",
     });
   }
-};
+});
 
-const getOrderDetailsForAdmin = async (req, res) => {
+const getOrderDetailsForAdmin = asyncHandler(async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -37,20 +38,20 @@ const getOrderDetailsForAdmin = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: order,
     });
   } catch (e) {
-    console.log(e);
-    res.status(500).json({
+    console.error(e);
+    return res.status(500).json({
       success: false,
       message: "Some error occured!",
     });
   }
-};
+});
 
-const updateOrderStatus = async (req, res) => {
+const updateOrderStatus = asyncHandler(async (req, res) => {
   try {
     const { id } = req.params;
     const { orderStatus } = req.body;
@@ -64,22 +65,27 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
-    await Order.findByIdAndUpdate(id, { orderStatus });
+    const updatedOrder = await Order.findByIdAndUpdate(
+      id,
+      { orderStatus, orderUpdateDate: new Date() },
+      { new: true }
+    );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Order status is updated successfully!",
+      data: updatedOrder,
     });
   } catch (e) {
-    console.log(e);
-    res.status(500).json({
+    console.error(e);
+    return res.status(500).json({
       success: false,
       message: "Some error occured!",
     });
   }
-};
+});
 
-module.exports = {
+export {
   getAllOrdersOfAllUsers,
   getOrderDetailsForAdmin,
   updateOrderStatus,

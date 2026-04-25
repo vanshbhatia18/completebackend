@@ -4,10 +4,32 @@ import cookieParser from "cookie-parser";
 
 const app = express();
 
+const configuredOrigins = [
+  process.env.CORS_ORIGIN,
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL,
+]
+  .filter(Boolean)
+  .flatMap((origin) => origin.split(","))
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const allowedOrigins = [
+  ...configuredOrigins,
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+];
 
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN, credentials: true,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    },
+    credentials: true,
   })
 );
 
@@ -36,6 +58,8 @@ import featureRouter from "./routes/feature.routes.js"
 import addressRouter from "./routes/shop/address.routes.js"
 import reviewRouter from "./routes/shop/review.routes.js"
 import orderRouter from "./routes/shop/order.routes.js"
+import adminProductRouter from "./routes/admin/product.routes.js";
+import adminOrderRouter from "./routes/admin/order.routes.js";
 
 
 app.use("/api/v1/users", userRouter);
@@ -46,6 +70,8 @@ app.use("/api/v1/address",addressRouter)
 app.use("/api/v1/feature",featureRouter)
 app.use("/api/v1/review",reviewRouter)
 app.use("/api/v1/order",orderRouter)
+app.use("/api/admin/products", adminProductRouter);
+app.use("/api/admin/orders", adminOrderRouter);
 
 
 export { app };

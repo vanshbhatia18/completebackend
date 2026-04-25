@@ -8,6 +8,12 @@ import { cloudinaryUpload } from "../../utils/cloudinary.js";
     
     
         const value= await cloudinaryUpload(req.file?.path);
+        if (!value?.url) {
+          return res.status(500).json({
+            success: false,
+            message: "Image upload failed",
+          });
+        }
       
 
         return res.status(200).json(new ApiResponse(200,{imageUrl:value.url},"image added successfully"))
