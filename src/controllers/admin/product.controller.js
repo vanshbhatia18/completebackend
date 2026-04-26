@@ -1,6 +1,85 @@
 import { Product } from "../../models/product.model.js";
 import { ApiResponse } from "../../utils/ApiResponse.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
+import { cloudinaryUpload } from "../../utils/cloudinary.js";
+
+const handleImageUpload = asyncHandler(async (req, res) => {
+  try {
+    const uploadedFile = req.file || req.files?.[0];
+
+    if (!uploadedFile?.path) {
+      return res.status(400).json({
+        success: false,
+        message: "Product image is required",
+      });
+    }
+
+    const imageUpload = await cloudinaryUpload(uploadedFile.path);
+
+    if (!imageUpload?.url) {
+      return res.status(500).json({
+        success: false,
+        message: "Image upload failed",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      result: imageUpload,
+      data: {
+        imageUrl: imageUpload.url,
+        url: imageUpload.url,
+      },
+      message: "Image successfully uploaded",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+});
+
+const addProduct = asyncHandler(async (req, res) => {
+  try {
+    const {
+      image,
+      title,
+      description,
+      category,
+      brand,
+      price,
+      salePrice,
+      totalStock,
+      averageReview,
+      imageUrl,
+      url,
+    } = req.body;
+
+    const newlyCreatedProduct = await Product.create({
+      image: image || imageUrl || url,
+      title,
+      description,
+      category,
+      brand,
+      price,
+      salePrice,
+      totalStock,
+      averageReview,
+    });
+
+    return res
+      .status(201)
+      .json(new ApiResponse(201, newlyCreatedProduct, "Product created"));
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+});
 
 const getAllProducts = asyncHandler(async (req, res) => {
   try {
@@ -90,5 +169,11 @@ const deleteProduct = asyncHandler(async (req, res) => {
   }
 });
 
-export { deleteProduct, editProduct, getAllProducts };
+export {
+  addProduct,
+  deleteProduct,
+  editProduct,
+  getAllProducts,
+  handleImageUpload,
+};
 

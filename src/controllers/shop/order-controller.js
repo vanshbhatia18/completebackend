@@ -1,24 +1,16 @@
 //const paypal = require("../../helpers/paypal");
- import { razorpay } from "../../helpers/razorpay.js";
+import { razorpay } from "../../helpers/razorpay.js";
 import {Order} from "../../models/order.model.js"
 import {Cart} from "../../models/cart.model.js";
 import {Product} from "../../models/product.model.js";
 import crypto from "crypto";
 import dotenv from "dotenv"
-import axios from "axios"
 
 dotenv.config()
 
  export const createOrder = async (req, res) => {
   try {
-    const {
-      userId,
-      cartItems,
-      addressInfo,
-     totalAmount,
-      
-      cartId,
-    } = req.body;
+    const { userId, cartItems, addressInfo, totalAmount, cartId } = req.body;
     const options = {
         amount: totalAmount * 100, 
         currency: "INR",
@@ -42,14 +34,14 @@ dotenv.config()
         orderUpdateDate:new Date(),
         razorpayOrderId: paymentInfo.id, 
       });
-      newlyCreatedOrder.save();
-      res.status(201).json({
+      await newlyCreatedOrder.save();
+      return res.status(201).json({
         success: true,
         orderId: newlyCreatedOrder._id,
         razorpayOrderId: paymentInfo.id,
         amount: paymentInfo.amount,
         currency: paymentInfo.currency,
-        key: process.env.KEY_ID
+        key: process.env.RAZORPAY_KEY_ID || process.env.KEY_ID
       });
   } catch (e) {
     console.log(e);
