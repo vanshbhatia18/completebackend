@@ -26,7 +26,9 @@ const OrderSchema = new mongoose.Schema({
   totalAmount: Number,
   orderDate: Date,
   orderUpdateDate: Date,
-  razorpayOrderId:String,
+  razorpayOrderId: String,
+  razorpayPaymentId: String,
+  razorpaySignature: String,
 });
 
 export const Order = mongoose.model("Order", OrderSchema);
